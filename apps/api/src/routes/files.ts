@@ -1,7 +1,7 @@
 /**
  * Serves objects written by the local storage driver (STORAGE_DRIVER=local).
  *
- * Only registered when the local driver is active — under Supabase the public
+ * Only registered when the local driver is active — under Neon the public
  * bucket URLs serve files and this route does not exist. The API and worker
  * share the storage volume, so anything the worker writes is readable here.
  */

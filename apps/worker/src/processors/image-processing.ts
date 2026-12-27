@@ -185,7 +185,7 @@ export async function processImageJob(job: Job): Promise<void> {
 
       await job.updateProgress(80);
 
-      // Use pipeline output URL directly if it's already in Supabase storage
+      // Use pipeline output URL directly if it's already in our storage
       // (the pipeline uploads internally via uploadToStorage)
       outputUrl = result.outputUrl;
       if (!isOwnStorageUrl(outputUrl)) {
@@ -200,7 +200,7 @@ export async function processImageJob(job: Job): Promise<void> {
         );
       }
 
-      // Use cutout URL directly if already in Supabase, otherwise re-upload
+      // Use cutout URL directly if already in our storage, otherwise re-upload
       if (result.cutoutUrl && result.cutoutUrl.startsWith('http')) {
         if (isOwnStorageUrl(result.cutoutUrl)) {
           cutoutUrl = result.cutoutUrl;

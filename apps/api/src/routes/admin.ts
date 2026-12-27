@@ -8,7 +8,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { getConfig } from '../config.js';
 import { prisma } from '@autmn/db';
 import { getRedisConnection } from '@autmn/queue';
-import { getStorageClient, Buckets } from '@autmn/storage';
+import { parseStorageUrl, removeFiles } from '@autmn/storage';
 import { WhatsAppClient } from '@autmn/whatsapp';
 import { issueRefund } from '@autmn/payment';
 import {
@@ -21,32 +21,10 @@ import { renderRefundDecisionPage } from '@autmn/email';
 import type { RefundDecisionPageStatus } from '@autmn/email';
 
 /**
- * Parse a Supabase public storage URL into { bucket, path }.
- * URL format: {SUPABASE_URL}/storage/v1/object/public/{bucket}/{path}
- * Returns null if the URL doesn't match the expected pattern.
- */
-const KNOWN_BUCKETS = new Set<string>(Object.values(Buckets));
-
-function parseStorageUrl(url: string): { bucket: string; path: string } | null {
-  try {
-    const match = url.match(/\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/);
-    if (!match || !match[1] || !match[2]) return null;
-    // Only ever delete from buckets we own. A tampered Order.outputImageUrls
-    // row (it's an unconstrained Json column) must not be able to steer the
-    // admin reset into removing files from an arbitrary bucket.
-    if (!KNOWN_BUCKETS.has(match[1])) return null;
-    return { bucket: match[1], path: match[2] };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Delete a list of storage URLs from Supabase Storage.
+ * Delete a list of storage URLs from our own storage.
  * Groups by bucket, deletes in bulk. Logs warnings on failure but does not throw.
  */
 async function deleteStorageFiles(app: FastifyInstance, urls: string[]): Promise<void> {
-  const storage = getStorageClient();
   const bucketMap = new Map<string, string[]>();
 
   for (const url of urls) {
@@ -59,12 +37,11 @@ async function deleteStorageFiles(app: FastifyInstance, urls: string[]): Promise
   }
 
   for (const [bucket, paths] of bucketMap) {
-    const { error } = await storage.storage.from(bucket).remove(paths);
-    if (error) {
-      app.log.warn({ bucket, paths, error: error.message }, 'Storage cleanup: failed to delete files (continuing)');
-    } else {
-      app.log.info({ bucket, count: paths.length }, 'Storage cleanup: deleted files');
+    const { deleted, errors } = await removeFiles(bucket, paths);
+    if (errors.length > 0) {
+      app.log.warn({ bucket, errors }, 'Storage cleanup: failed to delete files (continuing)');
     }
+    app.log.info({ bucket, count: deleted }, 'Storage cleanup: deleted files');
   }
 }
 

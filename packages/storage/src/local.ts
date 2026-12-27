@@ -6,20 +6,19 @@ import { dirname, join, normalize, sep } from "path";
  *
  * Selected explicitly with STORAGE_DRIVER=local — never by fallback. It exists
  * so the whole stack can run from a clean clone (docker compose up) without a
- * hosted Supabase project. Files land under STORAGE_LOCAL_DIR/<bucket>/<path>
+ * hosted storage bucket. Files land under STORAGE_LOCAL_DIR/<bucket>/<path>
  * and are served by the API's /files route from the same shared volume, so the
  * public URL is `${STORAGE_PUBLIC_BASE}/<bucket>/<path>`.
  *
  * Deliberately not implemented here: signed URLs and the nightly cleanup
- * traversal, which remain Supabase-only and fail loudly if invoked under the
- * local driver.
+ * traversal, which only run against Neon Object Storage.
  */
 
-export function storageDriver(): "supabase" | "local" {
-  const driver = process.env["STORAGE_DRIVER"] ?? "supabase";
-  if (driver !== "supabase" && driver !== "local") {
+export function storageDriver(): "neon" | "local" {
+  const driver = process.env["STORAGE_DRIVER"] ?? "neon";
+  if (driver !== "neon" && driver !== "local") {
     throw new Error(
-      `STORAGE_DRIVER must be "supabase" or "local", got "${driver}"`
+      `STORAGE_DRIVER must be "neon" or "local", got "${driver}"`
     );
   }
   return driver;
@@ -62,20 +61,4 @@ export async function localDownload(bucket: string, path: string): Promise<Buffe
 
 export function localPublicUrl(bucket: string, path: string): string {
   return `${localPublicBase()}/${bucket}/${path}`;
-}
-
-/**
- * True when a URL points at our own storage — either the Supabase project or
- * the local driver's public base. The worker uses this to decide whether an
- * output URL needs re-uploading (fal.ai temp URLs, data URLs) or is already
- * durably ours.
- */
-export function isOwnStorageUrl(url: string): boolean {
-  if (storageDriver() === "local") {
-    return url.startsWith(`${localPublicBase()}/`);
-  }
-  const supabaseUrl = process.env["SUPABASE_URL"];
-  return supabaseUrl
-    ? url.startsWith(supabaseUrl)
-    : url.includes(".supabase.co/");
 }

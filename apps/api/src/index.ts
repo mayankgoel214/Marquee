@@ -102,7 +102,7 @@ async function main() {
   await app.register(razorpayWebhookRoutes);
 
   // Local storage driver: serve the objects the worker writes to the shared
-  // volume. Under Supabase this route does not exist — bucket URLs serve files.
+  // volume. Under Neon this route does not exist — bucket URLs serve files.
   if (storageDriver() === 'local') {
     await app.register(localFileRoutes);
     app.log.info('Local storage driver active — serving /files from disk');

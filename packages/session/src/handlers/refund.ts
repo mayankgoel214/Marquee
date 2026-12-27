@@ -18,7 +18,7 @@
 import type { WhatsAppClient } from '@autmn/whatsapp';
 import { prisma } from '@autmn/db';
 import type { Session, User } from '@autmn/db';
-import { uploadFile, Buckets, getStorageClient } from '@autmn/storage';
+import { uploadFile, Buckets, signStorageUrl } from '@autmn/storage';
 import { sendEmail, renderRefundRequestEmail, EmailSendError } from '@autmn/email';
 import { transitionTo } from '../db-helpers.js';
 import { downloadWhatsAppMedia } from './instructions.js';
@@ -216,25 +216,9 @@ async function sendRefundRequestEmail(
   });
 }
 
-/**
- * For Supabase signed URLs we get a fresh signature; for already-public URLs
- * we pass through unchanged. The parser is the same one the admin reset path
- * uses (apps/api/src/routes/admin.ts).
- */
+/** A failed signature must not block the refund email; send the plain URL. */
 async function signOrPassthrough(url: string): Promise<string> {
-  const match = url.match(/\/storage\/v1\/object\/(public|sign)\/([^/]+)\/(.+)$/);
-  if (!match) return url;
-  const [, mode, bucket, path] = match;
-  // If it's already public, no need to sign.
-  if (mode === 'public') return url;
-  try {
-    const client = getStorageClient();
-    const { data, error } = await client.storage.from(bucket!).createSignedUrl(path!, SIGNED_URL_TTL_SECONDS);
-    if (error || !data?.signedUrl) return url;
-    return data.signedUrl;
-  } catch {
-    return url;
-  }
+  return signStorageUrl(url, SIGNED_URL_TTL_SECONDS).catch(() => url);
 }
 
 /**

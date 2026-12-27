@@ -1,8 +1,11 @@
+import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getStorageClient } from "./client.js";
 import { localDownload, storageDriver } from "./local.js";
 
+const DOWNLOAD_TIMEOUT_MS = 30_000;
+
 /**
- * Download a file from Supabase Storage and return its contents as a Buffer.
+ * Download a file from storage and return its contents as a Buffer.
  *
  * @param bucket  Source bucket name
  * @param path    Storage path within the bucket
@@ -13,26 +16,17 @@ export async function downloadFile(bucket: string, path: string): Promise<Buffer
     return localDownload(bucket, path);
   }
 
-  const client = getStorageClient();
-
-  const downloadPromise = client.storage.from(bucket).download(path);
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error(`Storage download timed out after 30s`)), 30_000)
-  );
-  const { data, error } = await Promise.race([downloadPromise, timeoutPromise]);
-
-  if (error) {
+  try {
+    const { Body } = await getStorageClient().send(
+      new GetObjectCommand({ Bucket: bucket, Key: path }),
+      { abortSignal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) },
+    );
+    if (!Body) throw new Error("no data returned");
+    return Buffer.from(await Body.transformToByteArray());
+  } catch (err) {
     throw new Error(
-      `Storage download failed [bucket=${bucket} path=${path}]: ${error.message}`
+      `Storage download failed [bucket=${bucket} path=${path}]: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
-
-  if (!data) {
-    throw new Error(
-      `Storage download returned no data [bucket=${bucket} path=${path}]`
-    );
-  }
-
-  const arrayBuffer = await data.arrayBuffer();
-  return Buffer.from(arrayBuffer);
 }

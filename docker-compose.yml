@@ -86,7 +86,7 @@ services:
       REFUND_DECISION_SECRET: ${REFUND_DECISION_SECRET:-local-development-only-not-a-real-secret}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@autmn.local}
       # Local-disk storage on a volume shared with the worker, so the stack
-      # needs no hosted Supabase project. Explicit, never a fallback.
+      # needs no hosted storage bucket. Explicit, never a fallback.
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_LOCAL_DIR: /data/storage
       STORAGE_PUBLIC_BASE: ${STORAGE_PUBLIC_BASE:-http://localhost:3000/files}

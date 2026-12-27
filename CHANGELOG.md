@@ -6,6 +6,10 @@ Per-package release notes are managed via [Changesets](https://github.com/change
 
 ## [Unreleased]
 
+### Changed
+
+- **Database and file storage moved from Supabase to Neon.** `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are replaced by `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (none needed with `STORAGE_DRIVER=local`). Voice notes are now private, and the refund email links to the customer's voice note with a signed URL that expires.
+
 ### Fixed
 
 - **AI pipeline — lightAnalyze no longer times out on multi-photo orders.** Timeout now scales by photo count (12s base + 5s per extra photo, 35s cap), and parse failures are surfaced instead of silently falling back to a `"product"` default. ([#1](https://github.com/mayankgoel214/Autmn/pull/1))

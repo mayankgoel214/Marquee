@@ -5,6 +5,9 @@ const isDev = process.env.NODE_ENV !== 'production';
 const optionalInDev = (schema: z.ZodString) =>
   isDev ? schema.or(z.string().default('placeholder')) : schema;
 
+const neonStorageOnly = (schema: z.ZodString) =>
+  process.env.STORAGE_DRIVER === 'local' ? schema.optional() : schema;
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
@@ -23,10 +26,15 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: optionalInDev(z.string().min(1)),
   RAZORPAY_KEY_SECRET: optionalInDev(z.string().min(1)),
 
-  // Supabase
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  // Neon Postgres
   DATABASE_URL: z.string().min(1),
+
+  // Neon Object Storage — not needed when STORAGE_DRIVER=local
+  STORAGE_DRIVER: z.enum(['neon', 'local']).default('neon'),
+  AWS_ENDPOINT_URL_S3: neonStorageOnly(z.string().url()),
+  AWS_REGION: neonStorageOnly(z.string().min(1)),
+  AWS_ACCESS_KEY_ID: neonStorageOnly(z.string().min(1)),
+  AWS_SECRET_ACCESS_KEY: neonStorageOnly(z.string().min(1)),
 
   // Redis
   REDIS_URL: z.string().min(1),

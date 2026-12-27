@@ -51,7 +51,7 @@ export default function Privacy() {
       <H2>How your images are processed</H2>
       <p>
         To create your ads, your product photos are processed by trusted third-party AI providers
-        (including Google Gemini, OpenAI, and fal.ai) and stored on our infrastructure (Supabase).
+        (including Google Gemini, OpenAI, and fal.ai) and stored on our infrastructure (Neon).
         Your images are used only to fulfil your order and improve your results — they are not sold.
         Customer-supplied content such as product photos, voice notes, and refund attachments is
         automatically deleted after a retention period (currently 30 days).

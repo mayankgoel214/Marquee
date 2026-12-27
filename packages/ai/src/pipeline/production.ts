@@ -120,7 +120,7 @@ export interface ProductionParams extends ProcessImageParams {
 
 export interface StyleResult {
   style: string;
-  /** Supabase URL. null when tier === 'refund'. */
+  /** storage URL. null when tier === 'refund'. */
   outputUrl: string | null;
   tier: 1 | 2 | 'refund';
   model: 'gemini-3-pro-image-preview' | 'gpt-image-2' | 'refund';

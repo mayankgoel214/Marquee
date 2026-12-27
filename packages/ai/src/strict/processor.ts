@@ -61,7 +61,7 @@ export async function processStrictStyle(params: ProcessStrictStyleParams): Prom
   const config = configForStyle(style);
 
   // 1. Ensure we have a URL for BiRefNet. fallback.ts uploadToStorage accepts
-  //    a buffer + name and returns a Supabase URL; we reuse it so BiRefNet
+  //    a buffer + name and returns a storage URL; we reuse it so BiRefNet
   //    fetches over CDN rather than us shipping the bytes a second time.
   let imageUrl: string;
   if (params.primaryUrl) {
