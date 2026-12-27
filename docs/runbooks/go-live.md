@@ -19,7 +19,7 @@ The live keys were exposed in chat transcripts. Rotate everything before going l
 
 - [ ] Rotate WhatsApp access token + app secret (Meta) — see [key-rotation](key-rotation.md) for the AI keys' zero-downtime flow.
 - [ ] Rotate Razorpay key id / secret / webhook secret.
-- [ ] Rotate Supabase service-role key + database password.
+- [ ] Create a Neon storage credential and database URL for production.
 - [ ] Rotate Redis (Upstash) URL/token.
 - [ ] Rotate Gemini / OpenAI / Groq keys (3+ Gemini keys recommended — the keypool rotates them).
 - [ ] Generate a fresh `ADMIN_SECRET` (`openssl rand -hex 32`) and `REFUND_DECISION_SECRET` (≥32 chars).
@@ -33,7 +33,7 @@ The app **hard-fails at startup** if any of these are still the literal `placeho
 - [ ] `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` — **`placeholder` here disables HMAC verification.**
 - [ ] `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_CALLBACK_URL`
 - [ ] `GEMINI_API_KEY` (or `GEMINI_API_KEYS`), `OPENAI_API_KEY`, `FAL_KEY`, `GROQ_API_KEY`
-- [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` (pooled, port 6543), `DIRECT_URL` (direct, port 5432 — migrations)
+- [ ] `DATABASE_URL` (pooled), `DIRECT_URL` (direct — migrations), `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (Neon)
 - [ ] `REDIS_URL`
 - [ ] `ADMIN_SECRET`
 - [ ] `SENTRY_DSN` — **currently empty = error tracking off.** Set it.
@@ -46,7 +46,7 @@ The app **hard-fails at startup** if any of these are still the literal `placeho
 ## Phase 2 — Provision infrastructure
 
 - [ ] Create the Railway project with two services: `autmn-api` and `autmn-worker` (region `ap-south-1` / Mumbai — already pinned in `railway.toml`).
-- [ ] Create the Supabase Storage buckets: `raw-images`, `processed-images`, `cutouts`, `voice-notes`, `refund-reasons`, `brand-assets`.
+- [ ] Create the Neon storage buckets (commands in the README, "Set up Neon").
 - [ ] In GitHub repo settings → Secrets, set `RAILWAY_TOKEN_PRODUCTION` and `RAILWAY_TOKEN_STAGING`.
 - [ ] (Recommended) Add a GitHub **environment protection rule** on `production` requiring manual approval, so a push to `main` doesn't auto-ship unreviewed.
 
@@ -109,7 +109,7 @@ Migrations run automatically on the API service (`prisma migrate deploy` precede
 Tail worker logs for these structured events (see [CLAUDE-CONTINUE](../CLAUDE-CONTINUE.md) for the full table):
 
 - `production_tier2_failed` → both Gemini and OpenAI failed; a refund was triggered. Investigate the input photo.
-- `storage_upload_retry` climbing → Supabase instability; self-heals 3× but watch frequency.
+- `Storage upload failed` errors → Neon storage trouble; the client already retried 3 times.
 - Rising 429s on `/admin/keypool` → add more provider keys ([key-rotation](key-rotation.md)).
 
 > Known scaling limit: the WhatsApp webhook rate limiter is **in-memory** (`apps/api/src/routes/webhooks/whatsapp.ts`). Correct on a single API instance; move it to Redis before scaling the API past one replica.

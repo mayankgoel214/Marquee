@@ -9,3 +9,13 @@ export const Buckets = {
 } as const;
 
 export type Bucket = (typeof Buckets)[keyof typeof Buckets];
+
+/**
+ * Buckets that need a signed link to read. Must match the access level each
+ * bucket was created with: Neon does not allow changing it afterwards.
+ */
+export const PRIVATE_BUCKETS: ReadonlySet<string> = new Set<Bucket>([
+  Buckets.VOICE_NOTES,
+  Buckets.BRAND_ASSETS,
+  Buckets.REFUND_REASONS,
+]);

@@ -82,7 +82,7 @@ export function getStorageCleanupQueue(): Queue<StorageCleanupJobData> {
       {
         connection: getRedisConnection(),
         defaultJobOptions: {
-          // Repeating cron job — if a sweep fails (Supabase outage etc),
+          // Repeating cron job — if a sweep fails (storage outage etc),
           // skip and wait for the next scheduled run. Retrying inside the
           // same window risks re-listing buckets we just half-processed.
           attempts: 1,

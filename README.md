@@ -108,7 +108,7 @@ WhatsApp User
      |           | (upload)
      |           v
      |    +--------------------+
-     |    |   Supabase Storage |  Input images, output ads, cutouts, videos
+     |    |   Neon Storage     |  Input images, output ads, cutouts, videos
      |    +--------------------+
      |
      | (WhatsApp Cloud API)
@@ -133,7 +133,7 @@ marquee/
     ├── payment/      @autmn/payment — Razorpay payment link creation + verification
     ├── queue/        @autmn/queue  — BullMQ queue definitions + Redis connection
     ├── session/      @autmn/session — Conversation state machine + message handlers
-    ├── storage/      @autmn/storage — Storage drivers: Supabase, or local disk (STORAGE_DRIVER=local)
+    ├── storage/      @autmn/storage — Storage drivers: Neon, or local disk (STORAGE_DRIVER=local)
     └── whatsapp/     @autmn/whatsapp — WhatsApp Cloud API client + HMAC verification
 ```
 
@@ -148,11 +148,11 @@ marquee/
 | Language | TypeScript | ^5.7.0 |
 | HTTP server | Fastify | ^5.0.0 |
 | ORM | Prisma | ~6.6.0 |
-| Database | PostgreSQL (Supabase) | — |
+| Database | PostgreSQL (Neon) | — |
 | Queue broker | Redis (Upstash) | — |
 | Job queue | BullMQ | ^5.0.0 |
 | Queue UI | Bull Board | ^6.0.0 |
-| File storage | Supabase Storage | — |
+| File storage | Neon Object Storage | — |
 | Payments | Razorpay | — |
 | AI — image generation | Gemini 2.5 Flash (Image Preview) | — |
 | AI — background removal | fal.ai BiRefNet v2 | — |
@@ -182,7 +182,7 @@ You need accounts with all of these services:
 
 | Service | What it does | Get it |
 |---|---|---|
-| Supabase | PostgreSQL database + file storage | supabase.com |
+| Neon | PostgreSQL database + file storage | neon.com |
 | Upstash | Serverless Redis for BullMQ | upstash.com |
 | Meta Developer | WhatsApp Cloud API | developers.facebook.com |
 | Razorpay | Payment links + webhooks | razorpay.com |
@@ -224,14 +224,18 @@ Copy `.env.example` to `.env` and fill in every value before running.
 | `RAZORPAY_KEY_SECRET` | Yes (prod) | Razorpay secret key | Same as above |
 | `RAZORPAY_WEBHOOK_SECRET` | Yes (prod) | HMAC secret for webhook verification | Razorpay → Webhooks |
 
-### Supabase
+### Neon
 
 | Variable | Required | Description | Where to get it |
 |---|---|---|---|
-| `SUPABASE_URL` | Yes | Project URL (`https://xxx.supabase.co`) | Supabase → Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Service role key (bypasses RLS) | Same as above |
-| `DATABASE_URL` | Yes | Postgres connection string (pooled via pgBouncer) | Supabase → Settings → Database |
-| `DIRECT_URL` | Yes (migrations) | Direct Postgres URL (no pgBouncer) | Same page — use for `prisma migrate` |
+| `DATABASE_URL` | Yes | Pooled Postgres URL. Add `&pgbouncer=true` for Prisma | Neon → Connect, connection pooling on |
+| `DIRECT_URL` | Yes (migrations) | Direct Postgres URL | Neon → Connect, connection pooling off |
+| `AWS_ENDPOINT_URL_S3` | Yes | The branch's file storage address | Neon → Object storage |
+| `AWS_REGION` | Yes | e.g. `us-east-1` | Same page |
+| `AWS_ACCESS_KEY_ID` | Yes | Storage credential id | `neon credentials create --scope storage:read --scope storage:write` |
+| `AWS_SECRET_ACCESS_KEY` | Yes | Storage credential secret, shown once | Same command |
+
+The `AWS_*` names are the standard S3 ones; nothing here talks to Amazon. They are not needed with `STORAGE_DRIVER=local`.
 
 ### Redis
 
@@ -286,14 +290,22 @@ cp .env.example .env
 
 ### 4. Fill in environment variables
 
-Open `.env` and fill in every value. For dev, most AI/payment keys can stay as `placeholder` — only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, and `REDIS_URL` are required to boot.
+Open `.env` and fill in every value. For dev, most AI/payment keys can stay as `placeholder` — only the Neon variables and `REDIS_URL` are required to boot.
 
-### 5. Set up Supabase
+### 5. Set up Neon
 
-1. Create a new project at supabase.com.
-2. Go to Settings → API. Copy `Project URL` → `SUPABASE_URL`, `service_role` key → `SUPABASE_SERVICE_ROLE_KEY`.
-3. Go to Settings → Database. Copy the **Connection string** (Transaction mode / port 6543) → `DATABASE_URL`. Copy the **Direct connection** (port 5432) → `DIRECT_URL`.
-4. Create a storage bucket named `autmn` (or whatever name you use) with public read access.
+1. Create a free project at neon.com in a region with Object Storage (US East, Frankfurt or Singapore).
+2. Copy the pooled and direct connection strings into `DATABASE_URL` and `DIRECT_URL`.
+3. Create the buckets. The access level cannot be changed later, and must match `PRIVATE_BUCKETS` in `packages/storage/src/buckets.ts`:
+
+```bash
+for b in raw-images processed-images cutouts videos; do neon buckets create $b --access-level public_read; done
+for b in voice-notes brand-assets refund-reasons; do neon buckets create $b; done
+```
+
+4. Create a storage credential and copy the four `AWS_*` values.
+
+The free plan includes 1 GB of database and 5 GB of files per project.
 
 ### 6. Set up Upstash Redis
 
@@ -428,7 +440,7 @@ One record per product photography order.
 | `image_count` | Int | 1–5 images |
 | `style` | String? | e.g. `style_lifestyle` |
 | `voice_instructions` | String? | Transcribed instructions |
-| `input_image_urls` | String[] | Supabase Storage URLs |
+| `input_image_urls` | String[] | Storage URLs |
 | `output_image_urls` | String[] | Generated ad image URLs |
 | `cutout_urls` | String[] | BiRefNet cutout URLs |
 | `status` | OrderStatus enum | See below |
@@ -474,7 +486,7 @@ One record per image within an order. An order with 3 photos creates 3 jobs.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | UUID PK | |
-| `input_image_url` | String | Supabase Storage URL |
+| `input_image_url` | String | Storage URL |
 | `output_image_url` | String? | Generated ad URL |
 | `cutout_url` | String? | BiRefNet cutout URL |
 | `style` | String? | |
@@ -662,7 +674,7 @@ Stage 6: Post-processing (sharp, zero API cost)
   └─ Saturation and contrast
   └─ "AI Generated" label watermark
 
-Stage 7: Upload to Supabase Storage
+Stage 7: Upload to Neon storage
 
 Stage 8: Ken Burns Video (non-blocking)
   └─ 5-second pan/zoom video from the still image
@@ -1040,7 +1052,7 @@ autmn/
     │
     ├── storage/
     │   └── src/
-    │       ├── client.ts           Supabase Storage client
+    │       ├── client.ts           Neon Object Storage client
     │       ├── upload.ts           Upload buffer to storage
     │       ├── download.ts         Download URL to buffer
     │       ├── url.ts              Public URL generation

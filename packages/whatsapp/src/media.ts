@@ -8,7 +8,7 @@
  *
  * IMPORTANT: CDN URLs expire after 5 minutes. Call downloadMedia() inside
  * your webhook handler, not deferred in a background queue. Once you have the
- * Buffer, persist it to durable storage (e.g. Supabase Storage) immediately.
+ * Buffer, persist it to durable storage (e.g. @autmn/storage) immediately.
  */
 
 // ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ export class WhatsAppMediaError extends Error {
  * @example
  * // Inside your webhook POST handler:
  * const { buffer, mimeType } = await downloadMedia(message.image.id, accessToken);
- * // Then immediately upload to Supabase Storage or S3.
+ * // Then immediately upload to @autmn/storage.
  */
 export async function downloadMedia(
   mediaId: string,

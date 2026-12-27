@@ -65,7 +65,7 @@ fails fast rather than silently.
     `prisma migrate deploy` automatically on first boot (Dockerfile CMD) — no
     manual migration needed.
 - [ ] Create the storage buckets the app uses (see `packages/storage/src/buckets.ts`)
-  via `scripts/create-buckets.ts`.
+  with the commands in the README, "Set up Neon".
 - [ ] Confirm `DATABASE_URL` (pooled) and `DIRECT_URL` for the prod project.
 
 ---

@@ -1,6 +1,6 @@
 // Internal end-to-end pipeline smoke. Run from repo root:
 //   node --env-file=.env scripts/internal-smoke.mjs
-// Exercises the real Gemini (creative track) + fal.ai (strict track) + Supabase upload.
+// Exercises the real Gemini (creative track) + fal.ai (strict track) + storage upload.
 import { readFileSync } from 'fs';
 import { processStyleProduction } from '../packages/ai/dist/index.js';
 

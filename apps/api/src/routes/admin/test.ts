@@ -757,7 +757,7 @@ export async function adminTestRoutes(app: FastifyInstance): Promise<void> {
             model: imageModel as OpenAIModelId,
           });
 
-          // Upload to Supabase
+          // Upload to storage
           const outputPath = `admin-openai-${imageModel}-${Date.now()}.jpg`;
           const outputUrl = await uploadFile(Buckets.PROCESSED_IMAGES, outputPath, gen.imageBuffer, 'image/jpeg');
 
@@ -817,7 +817,7 @@ export async function adminTestRoutes(app: FastifyInstance): Promise<void> {
       primaryBuffer = primary.buffer;
     }
 
-    // Upload primary to Supabase (needed for imageUrl in params)
+    // Upload primary to storage (needed for imageUrl in params)
     const storagePath = `admin-test-${Date.now()}.jpg`;
     let imageUrl: string;
     try {
