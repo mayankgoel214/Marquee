@@ -9,12 +9,11 @@ ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 # Without this Prisma warns that it cannot detect the libssl version, guesses
 # openssl-1.1.x, and can fail to load the engine at runtime.
 #
-# Cache mounts keep the package lists out of the image layer, so no cleanup step
-# is needed.
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update \
- && apt-get install -y --no-install-recommends openssl ca-certificates
+# No cache mounts in this file: Railway rejects any whose id does not hard-code
+# a single service's id, and both services build from this one Dockerfile.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 RUN corepack enable
 WORKDIR /app
@@ -42,8 +41,7 @@ COPY packages/whatsapp/package.json packages/whatsapp/
 # present before install rather than arriving with the rest of the source.
 COPY packages/db/prisma packages/db/prisma
 
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # ---- build ----------------------------------------------------------------
 FROM deps AS build
