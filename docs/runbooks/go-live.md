@@ -32,7 +32,7 @@ The app **hard-fails at startup** if any of these are still the literal `placeho
 - [ ] `NODE_ENV=production`
 - [ ] `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` — **`placeholder` here disables HMAC verification.**
 - [ ] `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_CALLBACK_URL`
-- [ ] `GEMINI_API_KEY` (or `GEMINI_API_KEYS`), `OPENAI_API_KEY`, `FAL_KEY`, `GROQ_API_KEY`
+- [ ] `GOOGLE_AI_API_KEY` (Gemini; the worker will not start without this exact name), `OPENAI_API_KEY`, `FAL_KEY`, `GROQ_API_KEY`
 - [ ] `DATABASE_URL` (pooled), `DIRECT_URL` (direct — migrations), `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (Neon)
 - [ ] `REDIS_URL`
 - [ ] `ADMIN_SECRET`
@@ -45,7 +45,7 @@ The app **hard-fails at startup** if any of these are still the literal `placeho
 
 ## Phase 2 — Provision infrastructure
 
-- [ ] Create the Railway project with two services: `autmn-api` and `autmn-worker` (region `ap-south-1` / Mumbai — already pinned in `railway.toml`).
+- [ ] Create the Railway project with two services: `autmn-api` and `autmn-worker` in the region you want. Both build from the root `Dockerfile`; set the start commands to `node apps/api/dist/index.js` and `node apps/worker/dist/index.js`. Railway does not read the `railway.toml` files under `apps/`.
 - [ ] Create the Neon storage buckets (commands in the README, "Set up Neon").
 - [ ] In GitHub repo settings → Secrets, set `RAILWAY_TOKEN_PRODUCTION` and `RAILWAY_TOKEN_STAGING`.
 - [ ] (Recommended) Add a GitHub **environment protection rule** on `production` requiring manual approval, so a push to `main` doesn't auto-ship unreviewed.
@@ -54,7 +54,7 @@ The app **hard-fails at startup** if any of these are still the literal `placeho
 
 ## Phase 3 — Deploy
 
-Migrations run automatically on the API service (`prisma migrate deploy` precedes `node apps/api/dist/index.js` in `apps/api/railway.toml`).
+Migrations do not run on deploy. Before shipping a schema change, run `pnpm --filter @autmn/db exec prisma migrate deploy` with `DATABASE_URL` and `DIRECT_URL` set to production.
 
 - [ ] Merge the release into `staging` first. CI (`secret-scan` + `check`) must be green, then `deploy-staging` ships it.
 - [ ] Smoke-test staging end to end (Phase 5 below) against test credentials.
